@@ -37,13 +37,13 @@ mkdir -p "$worker_webapp_parent_directory" || {
 }
 
 
-# Fork the repository to the worker's personal account on GitHub
-gh repo fork "$maintainer_username/$github_repo_name" || {
+# Fork the repository to the worker's personal account on GitHub without auto-cloning
+gh repo fork "$maintainer_username/$github_repo_name" --clone=false || {
     error "error: $tool_name failed to fork repository via GitHub CLI."
     exit 1
 }
 
-# Clone the worker's fork into the precise target static webapp directory
+# Clone the worker's fork directly into the target static webapp directory
 git clone "https://github.com/$worker_username/$github_repo_name.git" "$worker_webapp_directory" || {
     error "error: $tool_name failed to clone forked repository."
     exit 1
