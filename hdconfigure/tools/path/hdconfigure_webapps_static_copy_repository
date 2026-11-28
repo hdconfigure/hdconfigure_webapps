@@ -37,8 +37,8 @@ mkdir -p "$worker_webapp_parent_directory" || {
 }
 
 
-# Fork the repository to the worker's account on GitHub
-gh repo fork "$maintainer_username/$github_repo_name" --org="" || {
+# Fork the repository to the worker's personal account on GitHub
+gh repo fork "$maintainer_username/$github_repo_name" || {
     error "error: $tool_name failed to fork repository via GitHub CLI."
     exit 1
 }
