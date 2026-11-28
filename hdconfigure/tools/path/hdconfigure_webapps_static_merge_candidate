@@ -1,0 +1,76 @@
+#!/usr/bin/env sh
+#~/.config/hdconfigure/tools/git/hdconfigure/hdconfigure_webapps/hdconfigure/tools/path/hdconfigure_webapps_static_merge_candidate
+#Copyright (C) 2026 by Theron Kauk and John Morris Beck <hd.configure.direct@gmail.com> THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+tool_name="hdconfigure_webapps_static_merge_candidate"
+
+if [ "$#" -lt 4 ]; then
+    error "error: $tool_name usage: $tool_name <maintainer_username> <github_repo_name> <candidate_branch_or_pr> <merge_comment>
+"
+    exit 1
+fi
+
+maintainer_username="$1"
+github_repo_name="$2"
+candidate_ref="$3"
+merge_comment="$4"
+
+webapp_directory="$HOME/.config/hdconfigure/webapps/static/$maintainer_username/$github_repo_name"
+
+if [ ! -d "$webapp_directory" ]; then
+    error "error: $tool_name failed. Webapp directory does not exist at $webapp_directory.
+"
+    exit 1
+fi
+
+if ! command -v gh >/dev/null 2>&1; then
+    error "error: $tool_name failed. GitHub CLI (gh) is not installed or not in PATH.
+"
+    exit 1
+fi
+
+# Ensure local repository is on main and up to date
+git -C "$webapp_directory" checkout main || {
+    error "error: $tool_name failed to checkout main branch.
+"
+    exit 1
+}
+
+git -C "$webapp_directory" pull origin main || {
+    error "error: $tool_name failed to pull latest updates from origin/main.
+"
+    exit 1
+}
+
+# If the candidate reference is a Pull Request number, merge via GitHub CLI with comment
+if printf '%s\n' "$candidate_ref" | grep -q '^[0-9]\+$'; then
+    gh pr merge "$candidate_ref" --repo "$maintainer_username/$github_repo_name" --merge --body "$merge_comment" || {
+        error "error: $tool_name failed to merge pull request #$candidate_ref via GitHub CLI.
+"
+        exit 1
+    }
+    git -C "$webapp_directory" pull origin main || {
+        error "error: $tool_name failed to sync local main after PR merge.
+"
+        exit 1
+    }
+else
+    # Otherwise, treat it as a remote git branch/reference and merge locally with comment
+    git -C "$webapp_directory" fetch origin "$candidate_ref" || {
+        error "error: $tool_name failed to fetch candidate branch $candidate_ref.
+"
+        exit 1
+    }
+
+    git -C "$webapp_directory" merge "origin/$candidate_ref" -m "$merge_comment" || {
+        error "error: $tool_name merge failed due to conflicts. Please resolve manually.
+"
+        exit 1
+    }
+
+    git -C "$webapp_directory" push origin main || {
+        error "error: $tool_name failed to push merged changes to origin/main.
+"
+        exit 1
+    }
+fi
