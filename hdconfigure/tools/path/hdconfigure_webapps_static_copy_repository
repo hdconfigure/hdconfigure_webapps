@@ -5,7 +5,8 @@
 tool_name="hdconfigure_webapps_static_copy_repository"
 
 if [ "$#" -lt 3 ]; then
-    error "error: $tool_name usage: $tool_name <maintainer_username> <worker_username> <github_repo_name>"
+    error "error: $tool_name usage: $tool_name <maintainer_username> <worker_username> <github_repo_name>
+"
     exit 1
 fi
 
@@ -17,26 +18,29 @@ worker_webapp_parent_directory="$HOME/.config/hdconfigure/webapps/static/$worker
 worker_webapp_directory="$worker_webapp_parent_directory/$github_repo_name"
 
 if [ -d "$worker_webapp_directory" ]; then
-    error "error: $tool_name failed. Target directory already exists at $worker_webapp_directory."
+    error "error: $tool_name failed. Target directory already exists at $worker_webapp_directory.
+"
     exit 1
 fi
 
 if ! command -v gh >/dev/null 2>&1; then
-    error "error: $tool_name failed. GitHub CLI (gh) is not installed or not in PATH."
+    error "error: $tool_name failed. GitHub CLI (gh) is not installed or not in PATH.
+"
     exit 1
 fi
 
 # Ensure parent directory exists
 mkdir -p "$worker_webapp_parent_directory" || {
-    error "error: $tool_name failed to create directory $worker_webapp_parent_directory."
+    error "error: $tool_name failed to create directory $worker_webapp_parent_directory.
+"
     exit 1
 }
 
-print "Info: Forking $maintainer_username/$github_repo_name on GitHub for $worker_username..."
 
 # Use GitHub CLI to fork the repository to the worker's account and clone it locally
 gh repo fork "$maintainer_username/$github_repo_name" --clone=true --remote=true --org="" --target-directory="$worker_webapp_directory" || {
-    error "error: $tool_name failed to fork and clone repository via GitHub CLI."
+    error "error: $tool_name failed to fork and clone repository via GitHub CLI.
+"
     exit 1
 }
 
@@ -45,15 +49,15 @@ if git -C "$worker_webapp_directory" remote get-url upstream >/dev/null 2>&1; th
     git -C "$worker_webapp_directory" remote set-url upstream "https://github.com/$maintainer_username/$github_repo_name.git"
 else
     git -C "$worker_webapp_directory" remote add upstream "https://github.com/$maintainer_username/$github_repo_name.git" || {
-        error "error: $tool_name failed to add upstream remote."
+        error "error: $tool_name failed to add upstream remote.
+"
         exit 1
     }
 fi
 
 # Set default branch to main and ensure pull behavior is clean
 git -C "$worker_webapp_directory" branch -M main || {
-    error "error: $tool_name failed to set branch to main."
+    error "error: $tool_name failed to set branch to main.
+"
     exit 1
 }
-
-print "Success: $tool_name successfully forked, cloned, and set up upstream tracking at $worker_webapp_directory."
