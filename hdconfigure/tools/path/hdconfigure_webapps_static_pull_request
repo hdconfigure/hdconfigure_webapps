@@ -29,14 +29,29 @@ if ! command -v gh >/dev/null 2>&1; then
     exit 1
 fi
 
-# Ensure worker local repository is on main and up to date
+# Ensure worker local repository is on main
 git -C "$worker_webapp_directory" checkout main || {
     error "error: $tool_name failed to checkout main branch.
 "
     exit 1
 }
 
-# Push any uncommitted or local commits to the worker's personal fork
+# Stage and commit any uncommitted working-tree changes
+if [ -n "$(git -C "$worker_webapp_directory" status --porcelain)" ]; then
+    git -C "$worker_webapp_directory" add -A || {
+        error "error: $tool_name failed to stage local changes.
+"
+        exit 1
+    }
+
+    git -C "$worker_webapp_directory" commit -m "$pr_message" || {
+        error "error: $tool_name failed to commit local changes.
+"
+        exit 1
+    }
+fi
+
+# Push local commits to the worker's personal fork
 git -C "$worker_webapp_directory" push origin main || {
     error "error: $tool_name failed to push local changes to worker origin/main.
 "
