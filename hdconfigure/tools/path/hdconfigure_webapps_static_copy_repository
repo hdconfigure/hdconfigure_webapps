@@ -14,11 +14,20 @@ maintainer_username="$1"
 worker_username="$2"
 github_repo_name="$3"
 
+maintainer_webapp_parent_directory="$HOME/.config/hdconfigure/webapps/static/$maintainer_username"
+maintainer_webapp_directory="$maintainer_webapp_parent_directory/$github_repo_name"
+
 worker_webapp_parent_directory="$HOME/.config/hdconfigure/webapps/static/$worker_username"
 worker_webapp_directory="$worker_webapp_parent_directory/$github_repo_name"
 
+if [ -d "$maintainer_webapp_directory" ]; then
+    error "error: $tool_name failed. Maintainer target directory already exists at $maintainer_webapp_directory.
+"
+    exit 1
+fi
+
 if [ -d "$worker_webapp_directory" ]; then
-    error "error: $tool_name failed. Target directory already exists at $worker_webapp_directory.
+    error "error: $tool_name failed. Worker target directory already exists at $worker_webapp_directory.
 "
     exit 1
 fi
@@ -29,23 +38,42 @@ if ! command -v gh >/dev/null 2>&1; then
     exit 1
 fi
 
-# Ensure parent directory exists
+mkdir -p "$maintainer_webapp_parent_directory" || {
+    error "error: $tool_name failed to create directory $maintainer_webapp_parent_directory.
+"
+    exit 1
+}
+
 mkdir -p "$worker_webapp_parent_directory" || {
     error "error: $tool_name failed to create directory $worker_webapp_parent_directory.
 "
     exit 1
 }
 
+# Clone the maintainer's repository directly into the maintainer static webapp directory
+git clone "https://github.com/$maintainer_username/$github_repo_name.git" "$maintainer_webapp_directory" || {
+    error "error: $tool_name failed to clone maintainer repository.
+"
+    exit 1
+}
+
+git -C "$maintainer_webapp_directory" branch -M main || {
+    error "error: $tool_name failed to set branch to main in maintainer repository.
+"
+    exit 1
+}
 
 # Fork the repository to the worker's personal account on GitHub without auto-cloning
 gh repo fork "$maintainer_username/$github_repo_name" --clone=false || {
-    error "error: $tool_name failed to fork repository via GitHub CLI."
+    error "error: $tool_name failed to fork repository via GitHub CLI.
+"
     exit 1
 }
 
 # Clone the worker's fork directly into the target static webapp directory
 git clone "https://github.com/$worker_username/$github_repo_name.git" "$worker_webapp_directory" || {
-    error "error: $tool_name failed to clone forked repository."
+    error "error: $tool_name failed to clone forked repository.
+"
     exit 1
 }
 
