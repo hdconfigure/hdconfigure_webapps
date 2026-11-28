@@ -1,0 +1,33 @@
+#!/usr/bin/env sh
+#~/.config/hdconfigure/tools/git/hdconfigure/hdconfigure_webapps/hdconfigure/tools/path/hdconfigure_webapps_static_fetch_upstream
+#Copyright (C) 2026 by Theron Kauk and John Morris Beck <hd.configure.direct@gmail.com> THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+tool_name="hdconfigure_webapps_static_fetch_upstream"
+
+if [ "$#" -lt 2 ]; then
+    error "error: $tool_name usage: $tool_name <worker_username> <github_repo_name>
+"
+    exit 1
+fi
+
+worker_username="$1"
+github_repo_name="$2"
+webapp_directory="$HOME/.config/hdconfigure/webapps/static/$worker_username/$github_repo_name"
+
+if [ ! -d "$webapp_directory" ]; then
+    error "error: $tool_name failed. Webapp directory does not exist at $webapp_directory.
+"
+    exit 1
+fi
+
+git -C "$webapp_directory" fetch upstream || {
+    error "error: $tool_name failed to fetch upstream updates.
+"
+    exit 1
+}
+
+git -C "$webapp_directory" merge upstream/main || {
+    error "error: $tool_name failed to merge upstream/main. Please resolve any conflicts.
+"
+    exit 1
+}
